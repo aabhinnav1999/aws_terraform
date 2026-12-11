@@ -93,68 +93,68 @@ resource "aws_route_table_association" "public-3" {
 
 # private subnets
 
-resource "aws_subnet" "private-1" {
-  vpc_id                  = aws_vpc.main.id
-  availability_zone       = "eu-west-1a"
-  cidr_block              = "172.16.9.0/24"
-  map_public_ip_on_launch = false
+# resource "aws_subnet" "private-1" {
+#   vpc_id                  = aws_vpc.main.id
+#   availability_zone       = "eu-west-1a"
+#   cidr_block              = "172.16.9.0/24"
+#   map_public_ip_on_launch = false
 
-  tags = {
-    Name = "${var.NAME}-private-subnet-1"
-  }
-}
+#   tags = {
+#     Name = "${var.NAME}-private-subnet-1"
+#   }
+# }
 
-resource "aws_subnet" "private-2" {
-  vpc_id                  = aws_vpc.main.id
-  availability_zone       = "eu-west-1b"
-  cidr_block              = "172.16.27.0/24"
-  map_public_ip_on_launch = false
+# resource "aws_subnet" "private-2" {
+#   vpc_id                  = aws_vpc.main.id
+#   availability_zone       = "eu-west-1b"
+#   cidr_block              = "172.16.27.0/24"
+#   map_public_ip_on_launch = false
 
-  tags = {
-    Name = "${var.NAME}-private-subnet-2"
-  }
-}
+#   tags = {
+#     Name = "${var.NAME}-private-subnet-2"
+#   }
+# }
 
-resource "aws_eip" "nat" {
+# resource "aws_eip" "nat" {
 
-  domain = "vpc"
+#   domain = "vpc"
 
-  tags = {
-    Name = "${var.NAME}-nat-eip"
-  }
-}
+#   tags = {
+#     Name = "${var.NAME}-nat-eip"
+#   }
+# }
 
-resource "aws_nat_gateway" "nat" {
-  allocation_id = aws_eip.nat.id
-  subnet_id     = aws_subnet.public-1.id
+# resource "aws_nat_gateway" "nat" {
+#   allocation_id = aws_eip.nat.id
+#   subnet_id     = aws_subnet.public-1.id
 
-  tags = {
-    Name = "${var.NAME}-nat-gateway"
-  }
-}
+#   tags = {
+#     Name = "${var.NAME}-nat-gateway"
+#   }
+# }
 
-resource "aws_route_table" "private" {
-  vpc_id = aws_vpc.main.id
+# resource "aws_route_table" "private" {
+#   vpc_id = aws_vpc.main.id
 
-  route {
-    cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = aws_nat_gateway.nat.id
-  }
+#   route {
+#     cidr_block     = "0.0.0.0/0"
+#     nat_gateway_id = aws_nat_gateway.nat.id
+#   }
 
-  tags = {
-    Name = "${var.NAME}-private-route-table"
-  }
-}
+#   tags = {
+#     Name = "${var.NAME}-private-route-table"
+#   }
+# }
 
-resource "aws_route_table_association" "private-1" {
-  subnet_id      = aws_subnet.private-1.id
-  route_table_id = aws_route_table.private.id
-}
+# resource "aws_route_table_association" "private-1" {
+#   subnet_id      = aws_subnet.private-1.id
+#   route_table_id = aws_route_table.private.id
+# }
 
-resource "aws_route_table_association" "private-2" {
-  subnet_id      = aws_subnet.private-2.id
-  route_table_id = aws_route_table.private.id
-}
+# resource "aws_route_table_association" "private-2" {
+#   subnet_id      = aws_subnet.private-2.id
+#   route_table_id = aws_route_table.private.id
+# }
 
 
 # create eks cluster
@@ -207,7 +207,7 @@ resource "aws_eks_node_group" "public" {
   node_group_name = "${var.NAME}-public-ng"
   node_role_arn   = var.node_group_role_arn
   subnet_ids      = [aws_subnet.public-1.id, aws_subnet.public-2.id, aws_subnet.public-3.id]
-  instance_types  = ["t3.small"] # optional, default is "t3.medium"
+  instance_types  = ["t3.medium"] # optional, default is "t3.medium"
 
   # remote_access {
   #   ec2_ssh_key               = var.worker_nodes_key
@@ -215,13 +215,12 @@ resource "aws_eks_node_group" "public" {
 
   labels = {
     environment = "dev",
-    family      = "t3.small",
-    network     = "public"
+    family      = "t3.medium"
   }
 
   scaling_config {
-    desired_size = 1
-    max_size     = 3
+    desired_size = 2
+    max_size     = 5
     min_size     = 1
   }
 
@@ -230,26 +229,26 @@ resource "aws_eks_node_group" "public" {
   }
 }
 
-resource "aws_eks_node_group" "private" {
-  cluster_name    = aws_eks_cluster.demo.name
-  node_group_name = "${var.NAME}-private-ng"
-  node_role_arn   = var.node_group_role_arn
-  subnet_ids      = [aws_subnet.private-1.id, aws_subnet.private-2.id]
-  instance_types  = ["t3.small"]
+# resource "aws_eks_node_group" "private" {
+#   cluster_name    = aws_eks_cluster.demo.name
+#   node_group_name = "${var.NAME}-private-ng"
+#   node_role_arn   = var.node_group_role_arn
+#   subnet_ids      = [aws_subnet.private-1.id, aws_subnet.private-2.id]
+#   instance_types  = ["t3.small"]
 
-  labels = {
-    family      = "t3.small",
-    environment = "test",
-    network     = "private"
-  }
+#   labels = {
+#     family      = "t3.small",
+#     environment = "test",
+#     network     = "private"
+#   }
 
-  scaling_config {
-    desired_size = 2
-    max_size     = 5
-    min_size     = 2
-  }
+#   scaling_config {
+#     desired_size = 2
+#     max_size     = 5
+#     min_size     = 2
+#   }
 
-}
+# }
 
 resource "aws_eks_access_entry" "access_1" {
   cluster_name  = aws_eks_cluster.demo.name
@@ -328,32 +327,32 @@ data "aws_iam_policy_document" "pod_identity_trust" {
 #   depends_on = [aws_eks_addon.pod_identity_agent]
 # }
 
-resource "aws_eks_addon" "ebs_csi_driver" {
-  cluster_name = aws_eks_cluster.demo.name
-  addon_name   = "aws-ebs-csi-driver"
+# resource "aws_eks_addon" "ebs_csi_driver" {
+#   cluster_name = aws_eks_cluster.demo.name
+#   addon_name   = "aws-ebs-csi-driver"
 
-  depends_on = [aws_eks_pod_identity_association.ebs_csi_association]
+#   depends_on = [aws_eks_pod_identity_association.ebs_csi_association]
 
-}
+# }
 
-resource "aws_iam_role" "ebs_csi_pod_identity_role" {
-  name               = "tf-ebs-csi-driver-role"
-  assume_role_policy = data.aws_iam_policy_document.pod_identity_trust.json
-}
+# resource "aws_iam_role" "ebs_csi_pod_identity_role" {
+#   name               = "tf-ebs-csi-driver-role"
+#   assume_role_policy = data.aws_iam_policy_document.pod_identity_trust.json
+# }
 
-resource "aws_iam_role_policy_attachment" "ebs_csi_pod_identity_policy_attachment" {
-  role       = aws_iam_role.ebs_csi_pod_identity_role.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
-}
+# resource "aws_iam_role_policy_attachment" "ebs_csi_pod_identity_policy_attachment" {
+#   role       = aws_iam_role.ebs_csi_pod_identity_role.name
+#   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+# }
 
-resource "aws_eks_pod_identity_association" "ebs_csi_association" {
-  cluster_name    = aws_eks_cluster.demo.name
-  namespace       = "kube-system"
-  service_account = "ebs-csi-controller-sa"
-  role_arn        = aws_iam_role.ebs_csi_pod_identity_role.arn
+# resource "aws_eks_pod_identity_association" "ebs_csi_association" {
+#   cluster_name    = aws_eks_cluster.demo.name
+#   namespace       = "kube-system"
+#   service_account = "ebs-csi-controller-sa"
+#   role_arn        = aws_iam_role.ebs_csi_pod_identity_role.arn
 
-  depends_on = [aws_eks_addon.pod_identity_agent]
-}
+#   depends_on = [aws_eks_addon.pod_identity_agent]
+# }
 
 
 # create an EKS addon for the VPC CNI plugin with network policy enabled
